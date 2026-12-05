@@ -48,7 +48,7 @@ typename V::value_type at_impl(const V& v, std::size_t i, const char* file, int 
     }
     return v[i];
 }
-#define at(v, i) at_impl((v), static_cast<std::size_t>(i), __FILE__, __LINE__)
+#define CHECK_AT(v, i) at_impl((v), static_cast<std::size_t>(i), __FILE__, __LINE__)
 
 namespace th {
 using namespace tb;

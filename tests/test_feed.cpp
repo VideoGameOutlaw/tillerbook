@@ -22,14 +22,14 @@ static void builder_rules() {
     CHECK(!b.apply(msg(FeedType::Add, Side::Buy, 1, 100, 10))); // duplicate id
     CHECK(b.apply(msg(FeedType::Replace, Side::Buy, 1, 100, 12))); // back of the queue
     auto vb = b.book(1);
-    CHECK_EQ(at(vb.bids, 0).id, 2u);
-    CHECK_EQ(at(vb.bids, 1).qty, 12);
+    CHECK_EQ(CHECK_AT(vb.bids, 0).id, 2u);
+    CHECK_EQ(CHECK_AT(vb.bids, 1).qty, 12);
     CHECK(b.apply(msg(FeedType::Execute, Side::Sell, 3, 105, 7))); // full execution removes
     CHECK(b.book(1).asks.empty());
     CHECK(!b.apply(msg(FeedType::Execute, Side::Buy, 2, 100, 11))); // more than shown
     CHECK(!b.apply(msg(FeedType::Execute, Side::Sell, 2, 100, 1))); // wrong side of the book
     CHECK(b.apply(msg(FeedType::Cancel, Side::Buy, 2, 100, 4)));
-    CHECK_EQ(at(b.book(1).bids, 0).qty, 6);
+    CHECK_EQ(CHECK_AT(b.book(1).bids, 0).qty, 6);
     CHECK(b.apply(msg(FeedType::Delete, Side::Buy, 2, 0, 0)));
     CHECK(!b.apply(msg(FeedType::Delete, Side::Buy, 2, 0, 0)));
     CHECK_EQ(b.size(), 1u);
@@ -43,7 +43,7 @@ static void builder_sequence() {
     CHECK(b.apply(FeedMsg{FeedType::Execute, Side::Buy, 1, 1, 100, 3, 2}));
     CHECK(!b.apply(FeedMsg{FeedType::Execute, Side::Buy, 1, 1, 100, 3, 2})); // duplicate
     CHECK(b.error().find("duplicate") != std::string::npos);
-    CHECK_EQ(at(b.book(1).bids, 0).qty, 7);
+    CHECK_EQ(CHECK_AT(b.book(1).bids, 0).qty, 7);
     BookBuilder g;
     CHECK(g.apply(FeedMsg{FeedType::Add, Side::Buy, 1, 1, 100, 10, 1}));
     CHECK(!g.apply(FeedMsg{FeedType::Add, Side::Buy, 1, 2, 100, 10, 3})); // message 2 lost

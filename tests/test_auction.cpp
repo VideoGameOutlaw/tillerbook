@@ -49,22 +49,22 @@ static void max_volume_then_min_imbalance() {
     CHECK_EQ(a.volume, 50);
     CHECK_EQ(a.imbalance, -10);
     auto ev = p.step(phase(Phase::Continuous));
-    CHECK_EQ(at(ev, 0).kind, Ev::Uncross);
-    CHECK_EQ(at(ev, 0).price, 101);
-    CHECK_EQ(at(ev, 0).qty, 50);
+    CHECK_EQ(CHECK_AT(ev, 0).kind, Ev::Uncross);
+    CHECK_EQ(CHECK_AT(ev, 0).price, 101);
+    CHECK_EQ(CHECK_AT(ev, 0).qty, 50);
     // matches: 1 vs 4 for 30, 2 vs 4 for 10, 2 vs 5 for 10, all at 101
     auto f = fills(ev);
     CHECK_EQ(f.size(), 6u);
-    CHECK_EQ(at(f, 0).id, 1u);
-    CHECK_EQ(at(f, 1).id, 4u);
-    CHECK_EQ(at(f, 0).qty, 30);
-    CHECK_EQ(at(f, 2).qty, 10);
-    CHECK_EQ(at(f, 5).id, 5u);
-    CHECK_EQ(at(f, 5).leaves, 10);
+    CHECK_EQ(CHECK_AT(f, 0).id, 1u);
+    CHECK_EQ(CHECK_AT(f, 1).id, 4u);
+    CHECK_EQ(CHECK_AT(f, 0).qty, 30);
+    CHECK_EQ(CHECK_AT(f, 2).qty, 10);
+    CHECK_EQ(CHECK_AT(f, 5).id, 5u);
+    CHECK_EQ(CHECK_AT(f, 5).leaves, 10);
     for (const auto& x : f) CHECK_EQ(x.price, 101);
     const BookView v = p.e.view(1);
     CHECK_EQ(v.bids.size(), 1u);
-    CHECK_EQ(at(v.bids, 0).id, 3u);
+    CHECK_EQ(CHECK_AT(v.bids, 0).id, 3u);
     CHECK_EQ(v.asks.size(), 2u);
     CHECK_EQ(v.last, 101);
     CHECK(p.e.check_invariants().empty());
@@ -83,7 +83,7 @@ static void reference_price_breaks_ties() {
         CHECK_EQ(p.e.indicative(1).price, want[i]);
         CHECK_EQ(p.r.equilibrium(1).price, want[i]);
         auto ev = p.step(phase(Phase::Closed));
-        CHECK_EQ(at(ev, 0).price, want[i]);
+        CHECK_EQ(CHECK_AT(ev, 0).price, want[i]);
     }
 }
 
@@ -110,7 +110,7 @@ static void hidden_quantity_counts() {
     p.step(ice);
     p.step(limit(2, Side::Sell, 100, 25));
     p.step(limit(3, Side::Sell, 101, 25));
-    CHECK_EQ(at(p.e.visible(1).bids, 0).qty, 5);
+    CHECK_EQ(CHECK_AT(p.e.visible(1).bids, 0).qty, 5);
     const AuctionResult a = p.e.indicative(1);
     CHECK_EQ(a.price, 101);
     CHECK_EQ(a.volume, 40);
@@ -120,7 +120,7 @@ static void hidden_quantity_counts() {
         if (f.side == Side::Buy) traded += f.qty;
     CHECK_EQ(traded, 40);
     CHECK(p.e.view(1).bids.empty());
-    CHECK_EQ(at(p.e.view(1).asks, 0).leaves, 10);
+    CHECK_EQ(CHECK_AT(p.e.view(1).asks, 0).leaves, 10);
 }
 
 static void no_cross_no_uncross() {
@@ -131,15 +131,15 @@ static void no_cross_no_uncross() {
     CHECK_EQ(p.e.indicative(1).volume, 0);
     auto ev = p.step(phase(Phase::Continuous));
     CHECK_EQ(ev.size(), 1u);
-    CHECK_EQ(at(ev, 0).kind, Ev::PhaseChanged);
+    CHECK_EQ(CHECK_AT(ev, 0).kind, Ev::PhaseChanged);
 }
 
 // Auction phase rules: markets, IOC and FOK are refused; crossing limit orders rest.
 static void collection_phase_rules() {
     Pair p(with_ref(100));
     p.step(phase(Phase::Auction));
-    CHECK_EQ(at(p.step(market(1, Side::Buy, 5)), 0).reason, Reason::AuctionPhase);
-    CHECK_EQ(at(p.step(limit(2, Side::Buy, 100, 5, Tif::IOC)), 0).reason, Reason::AuctionPhase);
+    CHECK_EQ(CHECK_AT(p.step(market(1, Side::Buy, 5)), 0).reason, Reason::AuctionPhase);
+    CHECK_EQ(CHECK_AT(p.step(limit(2, Side::Buy, 100, 5, Tif::IOC)), 0).reason, Reason::AuctionPhase);
     p.step(limit(3, Side::Buy, 105, 5));
     p.step(limit(4, Side::Sell, 95, 5));
     CHECK_EQ(p.e.view(1).bids.size(), 1u); // crossed but resting

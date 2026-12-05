@@ -19,15 +19,15 @@ static void price_time_priority() {
     auto f = fills(run(e, limit(4, Side::Buy, 101, 25)));
     // aggressor report then resting report for each match: 3 at 100, then 1 and 2 at 101
     CHECK_EQ(f.size(), 6u);
-    CHECK_EQ(at(f, 1).id, 3u);
-    CHECK_EQ(at(f, 1).price, 100);
-    CHECK_EQ(at(f, 1).qty, 10);
-    CHECK_EQ(at(f, 3).id, 1u);
-    CHECK_EQ(at(f, 3).price, 101);
-    CHECK_EQ(at(f, 5).id, 2u);
-    CHECK_EQ(at(f, 5).qty, 5);
-    CHECK_EQ(at(f, 5).leaves, 5);
-    CHECK_EQ(at(f, 4).leaves, 0); // aggressor fully filled
+    CHECK_EQ(CHECK_AT(f, 1).id, 3u);
+    CHECK_EQ(CHECK_AT(f, 1).price, 100);
+    CHECK_EQ(CHECK_AT(f, 1).qty, 10);
+    CHECK_EQ(CHECK_AT(f, 3).id, 1u);
+    CHECK_EQ(CHECK_AT(f, 3).price, 101);
+    CHECK_EQ(CHECK_AT(f, 5).id, 2u);
+    CHECK_EQ(CHECK_AT(f, 5).qty, 5);
+    CHECK_EQ(CHECK_AT(f, 5).leaves, 5);
+    CHECK_EQ(CHECK_AT(f, 4).leaves, 0); // aggressor fully filled
     CHECK(e.check_invariants().empty());
 }
 
@@ -37,15 +37,15 @@ static void replace_priority() {
     run(e, limit(2, Side::Sell, 100, 10));
     run(e, replace(1, 100, 5)); // size decrease keeps the place in the queue
     auto f = fills(run(e, market(3, Side::Buy, 1)));
-    CHECK_EQ(at(f, 1).id, 1u);
+    CHECK_EQ(CHECK_AT(f, 1).id, 1u);
     run(e, replace(1, 100, 20)); // size increase goes to the back
     f = fills(run(e, market(4, Side::Buy, 1)));
-    CHECK_EQ(at(f, 1).id, 2u);
+    CHECK_EQ(CHECK_AT(f, 1).id, 2u);
     // a price change loses priority too, even back to the same level later
     run(e, replace(2, 101, 9));
     run(e, replace(2, 100, 9));
     f = fills(run(e, market(5, Side::Buy, 1)));
-    CHECK_EQ(at(f, 1).id, 1u);
+    CHECK_EQ(CHECK_AT(f, 1).id, 1u);
     CHECK(e.check_invariants().empty());
 }
 
@@ -54,10 +54,10 @@ static void replace_that_crosses_trades() {
     run(e, limit(1, Side::Sell, 102, 10));
     run(e, limit(2, Side::Buy, 100, 4));
     auto ev = run(e, replace(2, 102, 4));
-    CHECK_EQ(at(ev, 0).kind, Ev::Replaced);
+    CHECK_EQ(CHECK_AT(ev, 0).kind, Ev::Replaced);
     CHECK_EQ(fills(ev).size(), 2u);
     CHECK(e.view(1).bids.empty());
-    CHECK_EQ(at(e.view(1).asks, 0).leaves, 6);
+    CHECK_EQ(CHECK_AT(e.view(1).asks, 0).leaves, 6);
 }
 
 static void iceberg_refresh_loses_priority() {
@@ -66,19 +66,19 @@ static void iceberg_refresh_loses_priority() {
     ice.display = 10;
     run(e, ice);
     run(e, limit(2, Side::Sell, 100, 10));
-    CHECK_EQ(at(e.visible(1).asks, 0).qty, 10); // only the display size is published
+    CHECK_EQ(CHECK_AT(e.visible(1).asks, 0).qty, 10); // only the display size is published
     auto f = fills(run(e, limit(3, Side::Buy, 100, 15)));
     CHECK_EQ(f.size(), 4u);
-    CHECK_EQ(at(f, 1).id, 1u);
-    CHECK_EQ(at(f, 1).qty, 10);
-    CHECK_EQ(at(f, 1).leaves, 20);
-    CHECK_EQ(at(f, 3).id, 2u); // the refreshed iceberg went behind order 2
-    CHECK_EQ(at(f, 3).qty, 5);
+    CHECK_EQ(CHECK_AT(f, 1).id, 1u);
+    CHECK_EQ(CHECK_AT(f, 1).qty, 10);
+    CHECK_EQ(CHECK_AT(f, 1).leaves, 20);
+    CHECK_EQ(CHECK_AT(f, 3).id, 2u); // the refreshed iceberg went behind order 2
+    CHECK_EQ(CHECK_AT(f, 3).qty, 5);
     auto v = e.view(1).asks;
-    CHECK_EQ(at(v, 0).id, 2u);
-    CHECK_EQ(at(v, 1).id, 1u);
-    CHECK_EQ(at(v, 1).visible, 10);
-    CHECK_EQ(at(v, 1).leaves, 20);
+    CHECK_EQ(CHECK_AT(v, 0).id, 2u);
+    CHECK_EQ(CHECK_AT(v, 1).id, 1u);
+    CHECK_EQ(CHECK_AT(v, 1).visible, 10);
+    CHECK_EQ(CHECK_AT(v, 1).leaves, 20);
     CHECK(e.check_invariants().empty());
 }
 
@@ -87,9 +87,9 @@ static void fill_or_kill() {
     run(e, limit(1, Side::Sell, 100, 10));
     auto ev = run(e, limit(2, Side::Buy, 100, 15, Tif::FOK));
     CHECK_EQ(ev.size(), 2u);
-    CHECK_EQ(at(ev, 1).kind, Ev::Cancelled);
-    CHECK_EQ(at(ev, 1).reason, Reason::FokUnfilled);
-    CHECK_EQ(at(e.view(1).asks, 0).leaves, 10);
+    CHECK_EQ(CHECK_AT(ev, 1).kind, Ev::Cancelled);
+    CHECK_EQ(CHECK_AT(ev, 1).reason, Reason::FokUnfilled);
+    CHECK_EQ(CHECK_AT(e.view(1).asks, 0).leaves, 10);
     // hidden iceberg quantity counts toward a fill-or-kill
     Msg ice = limit(3, Side::Sell, 101, 20);
     ice.display = 2;
@@ -109,13 +109,13 @@ static void post_only() {
     p.flags = kPostOnly;
     auto ev = run(e, p);
     CHECK_EQ(ev.size(), 1u);
-    CHECK_EQ(at(ev, 0).kind, Ev::Rejected);
-    CHECK_EQ(at(ev, 0).reason, Reason::WouldCross);
+    CHECK_EQ(CHECK_AT(ev, 0).kind, Ev::Rejected);
+    CHECK_EQ(CHECK_AT(ev, 0).reason, Reason::WouldCross);
     p.price = 99;
     ev = run(e, p);
-    CHECK_EQ(at(ev, 0).kind, Ev::Accepted);
+    CHECK_EQ(CHECK_AT(ev, 0).kind, Ev::Accepted);
     CHECK_EQ(e.view(1).bids.size(), 1u);
-    CHECK_EQ(at(e.view(1).asks, 0).leaves, 10);
+    CHECK_EQ(CHECK_AT(e.view(1).asks, 0).leaves, 10);
 }
 
 static void self_trade_prevention() {
@@ -128,16 +128,16 @@ static void self_trade_prevention() {
         b.owner = 7;
         b.stp = Stp::Decrement;
         auto ev = run(e, b);
-        CHECK_EQ(at(ev, 1).kind, Ev::Reduced);
-        CHECK_EQ(at(ev, 1).id, 1u);
-        CHECK_EQ(at(ev, 1).leaves, 6);
-        CHECK_EQ(at(ev, 2).kind, Ev::Cancelled);
-        CHECK_EQ(at(ev, 2).id, 2u);
+        CHECK_EQ(CHECK_AT(ev, 1).kind, Ev::Reduced);
+        CHECK_EQ(CHECK_AT(ev, 1).id, 1u);
+        CHECK_EQ(CHECK_AT(ev, 1).leaves, 6);
+        CHECK_EQ(CHECK_AT(ev, 2).kind, Ev::Cancelled);
+        CHECK_EQ(CHECK_AT(ev, 2).id, 2u);
         b.id = 3;
         b.qty = 6;
         ev = run(e, b);
-        CHECK_EQ(at(ev, 1).kind, Ev::Cancelled);
-        CHECK_EQ(at(ev, 1).id, 1u);
+        CHECK_EQ(CHECK_AT(ev, 1).kind, Ev::Cancelled);
+        CHECK_EQ(CHECK_AT(ev, 1).id, 1u);
         CHECK(e.view(1).asks.empty());
         CHECK_EQ(e.live_orders(), 0u);
         CHECK(e.check_invariants().empty());
@@ -158,12 +158,12 @@ static void self_trade_prevention() {
             CHECK_EQ(e.view(1).asks.size(), 2u);
         } else if (mode == Stp::CancelOldest) {
             CHECK_EQ(f.size(), 2u);
-            CHECK_EQ(at(f, 1).id, 2u);
+            CHECK_EQ(CHECK_AT(f, 1).id, 2u);
             CHECK_EQ(e.view(1).asks.size(), 1u);
         } else {
             CHECK(f.empty());
             CHECK_EQ(e.view(1).asks.size(), 1u);
-            CHECK_EQ(at(e.view(1).asks, 0).id, 2u);
+            CHECK_EQ(CHECK_AT(e.view(1).asks, 0).id, 2u);
         }
         CHECK(e.view(1).bids.empty() || mode == Stp::CancelOldest);
     }
@@ -196,11 +196,11 @@ static void stop_orders() {
     CHECK_EQ(e.view(1).stops.size(), 1u);
     auto ev = run(e, limit(5, Side::Buy, 102, 1)); // trades at 102: triggers the stop
     std::size_t trig = 0;
-    while (trig < ev.size() && at(ev, trig).kind != Ev::Triggered) ++trig;
+    while (trig < ev.size() && CHECK_AT(ev, trig).kind != Ev::Triggered) ++trig;
     CHECK(trig < ev.size());
-    CHECK_EQ(at(ev, trig).id, 3u);
-    CHECK_EQ(at(ev, trig + 1).kind, Ev::Fill);
-    CHECK_EQ(at(ev, trig + 1).qty, 4);
+    CHECK_EQ(CHECK_AT(ev, trig).id, 3u);
+    CHECK_EQ(CHECK_AT(ev, trig + 1).kind, Ev::Fill);
+    CHECK_EQ(CHECK_AT(ev, trig + 1).qty, 4);
     CHECK_EQ(ev.back().reason, Reason::IocRemainder);
     CHECK_EQ(ev.back().qty, 1);
     CHECK(e.view(1).stops.empty());
@@ -209,7 +209,7 @@ static void stop_orders() {
     st2.ord = OrdType::StopLimit;
     st2.stop = 95;
     run(e, st2);
-    CHECK_EQ(at(run(e, cancel(6)), 0).kind, Ev::Cancelled);
+    CHECK_EQ(CHECK_AT(run(e, cancel(6)), 0).kind, Ev::Cancelled);
     CHECK(e.check_invariants().empty());
 }
 
@@ -231,11 +231,11 @@ static void stop_elected_inside_a_sweep() {
         auto ev = run(e, limit(7, Side::Buy, 102, 2)); // prints 100, then 102
         CHECK(e.view(1).stops.empty());
         std::size_t trig = 0;
-        while (trig < ev.size() && at(ev, trig).kind != Ev::Triggered) ++trig;
-        CHECK_EQ(at(ev, trig).id, 3u);
-        CHECK_EQ(at(ev, trig + 1).kind, Ev::Fill);
-        CHECK_EQ(at(ev, trig + 1).price, 50);
-        CHECK_EQ(at(ev, trig + 1).qty, 5);
+        while (trig < ev.size() && CHECK_AT(ev, trig).kind != Ev::Triggered) ++trig;
+        CHECK_EQ(CHECK_AT(ev, trig).id, 3u);
+        CHECK_EQ(CHECK_AT(ev, trig + 1).kind, Ev::Fill);
+        CHECK_EQ(CHECK_AT(ev, trig + 1).price, 50);
+        CHECK_EQ(CHECK_AT(ev, trig + 1).qty, 5);
     }
     {
         Engine e(instruments());
@@ -251,7 +251,7 @@ static void stop_elected_inside_a_sweep() {
         run(e, limit(7, Side::Sell, 101, 2)); // prints 106, then 101
         CHECK_EQ(e.view(1).last, 200);       // the stop fired and bought at 200
         CHECK(e.view(1).stops.empty());
-        CHECK_EQ(at(e.view(1).asks, 0).leaves, 6);
+        CHECK_EQ(CHECK_AT(e.view(1).asks, 0).leaves, 6);
     }
     // a stop entered after the sweep only sees the last price
     Engine e(instruments());
@@ -290,13 +290,13 @@ static void stop_cascade_order() {
     for (const auto& x : ev)
         if (x.kind == Ev::Triggered) order.push_back(x.id);
     CHECK_EQ(order.size(), 3u);
-    CHECK_EQ(at(order, 0), 11u); // earliest elected; it buys 101 and rests 2 at 102
-    CHECK_EQ(at(order, 1), 10u); // elected by 11's print at 101, entered before 12
-    CHECK_EQ(at(order, 2), 12u);
+    CHECK_EQ(CHECK_AT(order, 0), 11u); // earliest elected; it buys 101 and rests 2 at 102
+    CHECK_EQ(CHECK_AT(order, 1), 10u); // elected by 11's print at 101, entered before 12
+    CHECK_EQ(CHECK_AT(order, 2), 12u);
     auto v = e.view(1);
-    CHECK_EQ(at(v.bids, 0).id, 11u);
-    CHECK_EQ(at(v.bids, 0).leaves, 2);
-    CHECK_EQ(at(v.asks, 0).leaves, 1); // 10 and 12 bought 1 each at 103
+    CHECK_EQ(CHECK_AT(v.bids, 0).id, 11u);
+    CHECK_EQ(CHECK_AT(v.bids, 0).leaves, 2);
+    CHECK_EQ(CHECK_AT(v.asks, 0).leaves, 1); // 10 and 12 bought 1 each at 103
     CHECK(e.check_invariants().empty());
 }
 
@@ -322,41 +322,41 @@ static void halts_and_instruments() {
     run(e, limit(1, Side::Sell, 100, 5));
     run(e, limit(2, Side::Sell, 100, 5, Tif::Day, 2));
     run(e, phase(Phase::Halted));
-    CHECK_EQ(at(run(e, limit(3, Side::Buy, 100, 5)), 0).reason, Reason::MarketClosed);
-    CHECK_EQ(at(run(e, replace(1, 100, 4)), 0).reason, Reason::MarketClosed);
+    CHECK_EQ(CHECK_AT(run(e, limit(3, Side::Buy, 100, 5)), 0).reason, Reason::MarketClosed);
+    CHECK_EQ(CHECK_AT(run(e, replace(1, 100, 4)), 0).reason, Reason::MarketClosed);
     CHECK_EQ(fills(run(e, limit(4, Side::Buy, 100, 5, Tif::Day, 2))).size(), 2u); // instrument 2 still trades
-    CHECK_EQ(at(run(e, cancel(1)), 0).kind, Ev::Cancelled);                          // cancels work while halted
-    CHECK_EQ(at(run(e, cancel(1)), 0).kind, Ev::CancelRejected);
-    CHECK_EQ(at(run(e, phase(Phase::Halted)), 0).reason, Reason::BadPhase);
+    CHECK_EQ(CHECK_AT(run(e, cancel(1)), 0).kind, Ev::Cancelled);                          // cancels work while halted
+    CHECK_EQ(CHECK_AT(run(e, cancel(1)), 0).kind, Ev::CancelRejected);
+    CHECK_EQ(CHECK_AT(run(e, phase(Phase::Halted)), 0).reason, Reason::BadPhase);
     run(e, limit(5, Side::Sell, 100, 5, Tif::Day, 2));
-    CHECK_EQ(at(run(e, cancel(5, 1)), 0).kind, Ev::CancelRejected); // wrong instrument for that id
-    CHECK_EQ(at(run(e, cancel(5, 2)), 0).kind, Ev::Cancelled);
+    CHECK_EQ(CHECK_AT(run(e, cancel(5, 1)), 0).kind, Ev::CancelRejected); // wrong instrument for that id
+    CHECK_EQ(CHECK_AT(run(e, cancel(5, 2)), 0).kind, Ev::Cancelled);
 }
 
 static void validation() {
     Engine e(instruments(), 2);
-    CHECK_EQ(at(run(e, limit(1, Side::Buy, 0, 5)), 0).reason, Reason::BadPrice);
-    CHECK_EQ(at(run(e, limit(1, Side::Buy, 1001, 5)), 0).reason, Reason::BadPrice);
-    CHECK_EQ(at(run(e, limit(1, Side::Buy, 10, 0)), 0).reason, Reason::BadQty);
-    CHECK_EQ(at(run(e, limit(0, Side::Buy, 10, 1)), 0).reason, Reason::DuplicateId);
+    CHECK_EQ(CHECK_AT(run(e, limit(1, Side::Buy, 0, 5)), 0).reason, Reason::BadPrice);
+    CHECK_EQ(CHECK_AT(run(e, limit(1, Side::Buy, 1001, 5)), 0).reason, Reason::BadPrice);
+    CHECK_EQ(CHECK_AT(run(e, limit(1, Side::Buy, 10, 0)), 0).reason, Reason::BadQty);
+    CHECK_EQ(CHECK_AT(run(e, limit(0, Side::Buy, 10, 1)), 0).reason, Reason::DuplicateId);
     Msg ice = limit(1, Side::Buy, 10, 5);
     ice.display = 5;
-    CHECK_EQ(at(run(e, ice), 0).reason, Reason::BadFlags);
-    CHECK_EQ(at(run(e, limit(1, Side::Buy, 10, 5, Tif::Day, 9)), 0).reason, Reason::UnknownInstrument);
+    CHECK_EQ(CHECK_AT(run(e, ice), 0).reason, Reason::BadFlags);
+    CHECK_EQ(CHECK_AT(run(e, limit(1, Side::Buy, 10, 5, Tif::Day, 9)), 0).reason, Reason::UnknownInstrument);
     run(e, limit(1, Side::Buy, 10, 5));
-    CHECK_EQ(at(run(e, limit(1, Side::Buy, 10, 5)), 0).reason, Reason::DuplicateId);
+    CHECK_EQ(CHECK_AT(run(e, limit(1, Side::Buy, 10, 5)), 0).reason, Reason::DuplicateId);
     run(e, limit(2, Side::Buy, 10, 5));
-    CHECK_EQ(at(run(e, limit(3, Side::Buy, 10, 5)), 0).reason, Reason::Capacity); // pool of two orders
+    CHECK_EQ(CHECK_AT(run(e, limit(3, Side::Buy, 10, 5)), 0).reason, Reason::Capacity); // pool of two orders
     run(e, cancel(1));
-    CHECK_EQ(at(run(e, limit(3, Side::Buy, 10, 5)), 0).kind, Ev::Accepted);
+    CHECK_EQ(CHECK_AT(run(e, limit(3, Side::Buy, 10, 5)), 0).kind, Ev::Accepted);
     CHECK(e.check_invariants().empty());
 }
 
 static void many_cancels_keep_index_consistent() {
     Engine e(instruments(), 4096);
     for (OrderId id = 1; id <= 3000; ++id) run(e, limit(id * 7919, Side::Buy, 1 + static_cast<Price>(id % 500), 1));
-    for (OrderId id = 1; id <= 3000; id += 2) CHECK_EQ(at(run(e, cancel(id * 7919)), 0).kind, Ev::Cancelled);
-    for (OrderId id = 2; id <= 3000; id += 2) CHECK_EQ(at(run(e, cancel(id * 7919)), 0).kind, Ev::Cancelled);
+    for (OrderId id = 1; id <= 3000; id += 2) CHECK_EQ(CHECK_AT(run(e, cancel(id * 7919)), 0).kind, Ev::Cancelled);
+    for (OrderId id = 2; id <= 3000; id += 2) CHECK_EQ(CHECK_AT(run(e, cancel(id * 7919)), 0).kind, Ev::Cancelled);
     CHECK_EQ(e.live_orders(), 0u);
     CHECK(e.check_invariants().empty());
 }

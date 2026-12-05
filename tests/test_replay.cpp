@@ -113,7 +113,7 @@ int main() {
         CHECK(dst.restore(good));
         Output o3;
         dst.process(limit(3, Side::Sell, 95, 1), o3);
-        CHECK_EQ(at(o3.feed, 0).seq, 3u); // the feed numbering continues across a restore
+        CHECK_EQ(CHECK_AT(o3.feed, 0).seq, 3u); // the feed numbering continues across a restore
     }
     std::vector<std::uint8_t> bad(raw.begin(), raw.begin() + 100);
     bad.push_back(1);
