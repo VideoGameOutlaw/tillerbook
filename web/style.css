@@ -1,0 +1,67 @@
+:root {
+  --bg: #f6f5f1;
+  --panel: #ffffff;
+  --ink: #1d232a;
+  --muted: #5b6672;
+  --line: #dcd9d0;
+  --bid: #1f7a5a;
+  --bid-soft: #d5ece3;
+  --ask: #b3412e;
+  --ask-soft: #f5dcd6;
+  --accent: #2f5d8a;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); overflow-x: hidden; }
+body { max-width: 1100px; margin: 0 auto; padding: 12px; font-size: 15px; line-height: 1.4; }
+header h1 { margin: 4px 0 0; font-size: 26px; }
+.sub { margin: 2px 0 8px; color: var(--muted); }
+.sim { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #c9b77a; background: #fbf4dc; border-radius: 6px; font-size: 14px; }
+.controls { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button, select { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); min-width: 0; margin: 0; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+#play { min-width: 64px; }
+.speed, .pick { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); max-width: 100%; }
+.pick select { max-width: 100%; min-width: 0; flex: 1 1 auto; }
+input[type=range] { width: 100%; margin: 10px 0 4px; min-width: 0; display: block; }
+.status { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 14px; }
+.phase { font-weight: bold; color: var(--accent); }
+.label { margin-top: 4px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; min-height: 1.4em; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.panel.wide { grid-column: 1 / -1; }
+h2 { margin: 0 0 4px; font-size: 18px; }
+.hint { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; table-layout: fixed; }
+th { text-align: right; color: var(--muted); font-weight: normal; border-bottom: 1px solid var(--line); padding: 3px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td { text-align: right; padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ladder td.px { text-align: center; font-weight: bold; }
+.ladder th:nth-child(3) { text-align: center; }
+.ladder td.bq { background-image: linear-gradient(to left, var(--bid-soft), var(--bid-soft)); background-repeat: no-repeat; background-position: right; color: var(--bid); }
+.ladder td.aq { background-image: linear-gradient(to right, var(--ask-soft), var(--ask-soft)); background-repeat: no-repeat; background-position: left; color: var(--ask); text-align: left; }
+.ladder th:nth-child(4) { text-align: left; }
+.ladder tr.ask td.px { color: var(--ask); }
+.ladder tr.bid td.px { color: var(--bid); }
+.ladder tr.spread td { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); color: var(--muted); text-align: center; font-size: 12px; }
+.tape td.B { color: var(--bid); }
+.tape td.S { color: var(--ask); }
+.tape td.X { color: var(--accent); font-weight: bold; }
+canvas { width: 100%; height: 260px; display: block; border: 1px solid var(--line); border-radius: 6px; background: #fcfcfa; }
+.auction-result { margin: 6px 0 0; font-size: 14px; }
+.fixcheck { margin: 6px 0; font-size: 13px; color: var(--muted); }
+.fixcheck .ok { color: var(--bid); font-weight: bold; }
+.fixcheck .bad { color: var(--ask); font-weight: bold; }
+.fix td, .fix th { text-align: left; }
+.fix td:nth-child(3) { white-space: normal; overflow-wrap: anywhere; }
+.fix col.tag { width: 14%; }
+.fix col.name { width: 36%; }
+footer { color: var(--muted); font-size: 13px; margin: 16px 0 8px; }
+code { font-size: 12px; }
+@media (max-width: 720px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  body { padding: 8px; font-size: 14px; }
+  table { font-size: 12px; }
+  th, td { padding: 2px 2px; }
+}

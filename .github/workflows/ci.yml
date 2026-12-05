@@ -1,0 +1,69 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, cxx: g++ }
+          - { os: ubuntu-24.04, cxx: clang++ }
+          - { os: macos-15, cxx: clang++ }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B out -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+      - run: cmake --build out -j4
+      - run: ctest --test-dir out --output-on-failure
+      - name: replay determinism and snapshot recovery
+        run: |
+          out/tillerbook gen --seed 9 --count 100000 journal.bin
+          out/tillerbook replay journal.bin --snapshot-at 50000
+      - run: out/tillerbook fuzz --seed 77 --count 500000
+  sanitize:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, cxx: clang++ }
+          - { os: ubuntu-24.04, cxx: g++ }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B out -DCMAKE_BUILD_TYPE=Debug -DTILLERBOOK_SANITIZE=ON -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+      - run: cmake --build out -j4
+      - run: ctest --test-dir out --output-on-failure
+        env:
+          TILLERBOOK_FUZZ_COUNT: "40000"
+  planted-bugs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/planted-bugs.sh "$RUNNER_TEMP/planted"
+  build-script:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd /tmp && sh "$GITHUB_WORKSPACE/build.sh"
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - run: cmake -S . -B out -DCMAKE_BUILD_TYPE=Release && cmake --build out -j4 --target tillerbook-cli
+      - name: recorded session is current
+        run: |
+          out/tillerbook session --seed 2026 /tmp/session.json
+          cmp /tmp/session.json web/session.json
+      - run: npm install --no-audit --no-fund
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: node test/smoke.mjs
+        working-directory: web
